@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教えて博士</title>
+<style>
+/* ── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  height: 100%; min-height: 100dvh;
+  background: #0a0a10;
+  color: #e2e2ee;
+  font-family: 'Hiragino Sans', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: 15px; line-height: 1.65;
+  overflow: hidden;
+}
+
+/* ── CSS Variables ── */
+:root {
+  --bg0: #0a0a10;
+  --bg1: #111118;
+  --bg2: #18181f;
+  --bg3: #22222e;
+  --bg4: #2c2c3c;
+  --border: #2e2e3e;
+  --border2: #3e3e52;
+  --accent: #a259ff;
+  --accent2: #ff5fa0;
+  --accent3: #5fd4ff;
+  --accent4: #ffcd5f;
+  --text0: #f0f0f8;
+  --text1: #c0c0d8;
+  --text2: #808098;
+  --text3: #505068;
+  --user-bg: #1e1030;
+  --user-border: #6030bb;
+  --bot-bg: #121220;
+  --bot-border: #2a2a42;
+  --r: 18px;
+  --r-sm: 10px;
+}
+
+/* ── App Shell ── */
+#app {
+  display: flex; flex-direction: column;
+  height: 100dvh; width: 100%;
+  max-width: 760px; margin: 0 auto;
+  position: relative;
+}
+
+/* ══════════════════════════════════
+   TAB BAR
+══════════════════════════════════ */
+#tab-bar {
+  display: flex; align-items: stretch;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  padding: 0 8px;
+  gap: 2px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-height: 44px;
+}
+#tab-bar::-webkit-scrollbar { display: none; }
+
+.tab-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 0 12px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  color: var(--text2);
+  font-size: 13px; white-space: nowrap;
+  transition: color .15s, border-color .15s;
+  min-width: 0; flex-shrink: 0;
+  position: relative;
+  user-select: none;
+}
+.tab-item:hover { color: var(--text1); }
+.tab-item.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tab-label {
+  max-width: 90px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.tab-label[contenteditable="true"] {
+  outline: none;
+  border-bottom: 1px dashed var(--accent);
+  min-width: 40px;
+}
+.tab-close {
+  width: 16px; height: 16px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--text3);
+  transition: background .15s, color .15s;
+  flex-shrink: 0;
+}
+.tab-close:hover { background: rgba(255,95,160,0.2); color: var(--accent2); }
+
+#tab-add {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; flex-shrink: 0;
+  color: var(--text3); font-size: 18px; cursor: pointer;
+  transition: color .15s;
+  border-bottom: 2px solid transparent;
+}
+#tab-add:hover { color: var(--accent); }
+#tab-add.disabled { opacity: 0.3; cursor: not-allowed; }
+
+/* ══════════════════════════════════
+   HEADER
+══════════════════════════════════ */
+#header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 12px rgba(162,89,255,0.4);
+  animation: pulse-av 3s ease-in-out infinite;
+}
+@keyframes pulse-av {
+  0%,100% { box-shadow: 0 0 12px rgba(162,89,255,0.3); }
+  50%      { box-shadow: 0 0 20px rgba(162,89,255,0.6); }
+}
+.header-info h1 { font-size: 15px; font-weight: 700; }
+.header-info p  { font-size: 11px; color: var(--text2); }
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #4ade80; display: inline-block; margin-right: 5px;
+  animation: blink 2.2s ease-in-out infinite;
+  box-shadow: 0 0 5px rgba(74,222,128,0.7);
+}
+@keyframes blink { 0%,100%{opacity:1;} 55%{opacity:0.3;} }
+.header-right { display: flex; gap: 8px; }
+.hbtn {
+  background: transparent; border: 1px solid var(--border2);
+  color: var(--text2); padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; cursor: pointer; transition: all .18s;
+  white-space: nowrap;
+}
+.hbtn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+/* ══════════════════════════════════
+   CHAT AREA
+══════════════════════════════════ */
+#chat-pane {
+  flex: 1; overflow-y: auto; padding: 18px 14px;
+  display: flex; flex-direction: column; gap: 12px;
+  scroll-behavior: smooth;
+}
+#chat-pane::-webkit-scrollbar { width: 4px; }
+#chat-pane::-webkit-scrollbar-track { background: transparent; }
+#chat-pane::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* ── Welcome card ── */
+.welcome-card {
+  background: linear-gradient(145deg, #14102a 0%, #0f1a28 100%);
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  padding: 22px 20px;
+  text-align: center;
+  animation: fade-up .45s ease;
+}
+.welcome-card .wc-emoji { font-size: 32px; margin-bottom: 8px; }
+.welcome-card h2 { font-size: 17px; font-weight: 700; margin-bottom: 7px; }
+.welcome-card p  { font-size: 13px; color: var(--text1); line-height: 1.7; }
+.wc-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.wc-tag {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 20px; padding: 3px 11px; font-size: 11px; color: var(--text2);
+}
+
+/* ── Messages ── */
+.msg { display: flex; gap: 9px; animation: fade-up .28s ease; max-width: 100%; }
+@keyframes fade-up { from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:translateY(0);} }
+.msg.user { flex-direction: row-reverse; }
+
+.msg-av {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; margin-top: 3px;
+}
+.msg.bot .msg-av  { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+.msg.user .msg-av { background: var(--bg3); border: 1px solid var(--border2); }
+
+.msg-body { max-width: calc(100% - 44px); }
+.bubble {
+  padding: 11px 15px; border-radius: var(--r);
+  font-size: 14px; line-height: 1.75; word-break: break-word;
+}
+.msg.bot  .bubble { background: var(--bot-bg); border: 1px solid var(--bot-border); border-top-left-radius: 5px; }
+.msg.user .bubble { background: var(--user-bg); border: 1px solid var(--user-border); border-top-right-radius: 5px; }
+.bubble strong { color: var(--accent3); }
+.bubble ul { padding-left: 1.3em; margin: 5px 0; }
+.bubble li { margin-bottom: 3px; }
+.bubble .empathy { color: var(--accent4); font-style: italic; }
+
+.msg-time { font-size: 10px; color: var(--text3); margin-top: 4px; }
+.msg.user .msg-time { text-align: right; }
+
+/* ── Typing ── */
+.typing-dots { display: flex; gap: 5px; align-items: center; padding: 13px 15px; }
+.typing-dots span {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); opacity: .5;
+  animation: td 1.2s infinite;
+}
+.typing-dots span:nth-child(2){animation-delay:.2s;}
+.typing-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes td{0%,80%,100%{transform:scale(1);opacity:.35;}40%{transform:scale(1.35);opacity:1;}}
+
+/* ══════════════════════════════════
+   EXAMPLES
+══════════════════════════════════ */
+#examples-row {
+  padding: 8px 14px 4px;
+  display: flex; flex-wrap: nowrap; gap: 7px;
+  overflow-x: auto; flex-shrink: 0;
+  scrollbar-width: none;
+}
+#examples-row::-webkit-scrollbar { display: none; }
+.ex-btn {
+  white-space: nowrap; background: var(--bg3);
+  border: 1px solid var(--border); border-radius: 20px;
+  color: var(--text2); padding: 5px 13px; font-size: 12px;
+  cursor: pointer; transition: all .18s; flex-shrink: 0;
+}
+.ex-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(162,89,255,.08); }
+
+/* ══════════════════════════════════
+   INPUT AREA
+══════════════════════════════════ */
+#input-area {
+  padding: 8px 14px 12px;
+  background: var(--bg1);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.input-row { display: flex; gap: 9px; align-items: flex-end; }
+#user-input {
+  flex: 1; background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 22px; color: var(--text0);
+  padding: 10px 17px; font-size: 14px;
+  font-family: inherit; resize: none; outline: none;
+  min-height: 42px; max-height: 120px; line-height: 1.5;
+  transition: border-color .2s, box-shadow .2s;
+}
+#user-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(162,89,255,.12);
+}
+#user-input::placeholder { color: var(--text2); }
+#btn-send {
+  width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; color: #fff; font-size: 17px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .14s, box-shadow .14s;
+  box-shadow: 0 0 14px rgba(162,89,255,.3);
+}
+#btn-send:hover  { transform: scale(1.08); box-shadow: 0 0 20px rgba(162,89,255,.55); }
+#btn-send:active { transform: scale(.94); }
+.input-hint { font-size: 10px; color: var(--text3); text-align: right; margin-top: 5px; }
+
+/* ══════════════════════════════════
+   MODAL (確認ダイアログ)
+══════════════════════════════════ */
+#modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.65); z-index: 999;
+  align-items: center; justify-content: center;
+}
+#modal-overlay.open { display: flex; }
+#modal-box {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--r); padding: 28px 26px;
+  max-width: 320px; width: 90%;
+  animation: fade-up .22s ease;
+  text-align: center;
+}
+#modal-box h3 { font-size: 16px; margin-bottom: 10px; }
+#modal-box p  { font-size: 13px; color: var(--text1); margin-bottom: 22px; line-height: 1.6; }
+.modal-btns { display: flex; gap: 10px; justify-content: center; }
+.modal-btn {
+  padding: 9px 22px; border-radius: 22px; font-size: 13px;
+  cursor: pointer; transition: all .15s; border: 1px solid var(--border2);
+}
+.modal-btn.cancel { background: var(--bg3); color: var(--text1); }
+.modal-btn.cancel:hover { border-color: var(--accent); color: var(--accent); }
+.modal-btn.danger { background: rgba(255,95,160,.12); color: var(--accent2); border-color: var(--accent2); }
+.modal-btn.danger:hover { background: rgba(255,95,160,.22); }
+
+/* ── Responsive ── */
+@media (max-width: 480px) {
+  .tab-label { max-width: 60px; }
+  .bubble { font-size: 13px; }
+  #header { padding: 8px 12px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TAB BAR -->
+  <div id="tab-bar">
+    <!-- tabs injected here -->
+    <div id="tab-add" title="新しいタブ">＋</div>
+  </div>
+
+  <!-- HEADER -->
+  <div id="header">
+    <div class="header-left">
+      <div class="avatar">🎓</div>
+      <div class="header-info">
+        <h1>教えて博士</h1>
+        <p><span class="dot"></span>オンライン中 · なんでも聞いてみて</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="hbtn" id="btn-rename">名前変更</button>
+      <button class="hbtn" id="btn-clear">このタブをクリア</button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="chat-pane"></div>
+
+  <!-- EXAMPLES -->
+  <div id="examples-row"></div>
+
+  <!-- INPUT -->
+  <div id="input-area">
+    <div class="input-row">
+      <textarea id="user-input" rows="1" placeholder="なんか聞いてみて〜"></textarea>
+      <button id="btn-send">➤</button>
+    </div>
+    <div class="input-hint">Enter 送信 / Shift+Enter 改行</div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <h3 id="modal-title">ほんとにクリアする？</h3>
+    <p id="modal-body">このタブの会話履歴が全部消えるよ。<br>戻せないから注意して。</p>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" id="modal-cancel">やっぱやめる</button>
+      <button class="modal-btn danger" id="modal-ok">消す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ================================================================
+//  CATEGORY DATA
+//  各カテゴリ: { id, keywords[], responses[] }
+//  responses[i] は (input) => string
+// ================================================================
+const CATEGORIES = [
+
+  /* ─── あいさつ ─── */
+  { id:'greeting', keywords:['こんにちは','おはよ','こんばんは','やあ','はじめまして','どうも','やほ','もしもし','hi','hello','ヘイ'],
+    responses:[
+      ()=>`やほ〜！教えて博士ここにいるよ。\n何聞きたい感じ？恋愛でも仕事でもサボり方でも、ぜんぶ受け取るよ。`,
+      ()=>`おっ、来たね〜。何でも投げてみて。\n軽い質問でも重めの悩みでも、ちゃんと返すから。`,
+      ()=>`いらっしゃい〜。教えて博士だよ。\nジャンル問わず相談乗るから、気軽に話しかけてみて。`
+    ]},
+
+  /* ─── サボり・手抜き ─── */
+  { id:'sabori', keywords:['サボ','さぼ','手抜き','楽したい','やる気ない','面倒','めんどう','めんどくさ','怠け','なまけ','力抜','ラクしたい'],
+    responses:[
+      ()=>`それな〜、わかりすぎる。\n\n**まず「全部やらない」は雑すぎるから、こう考えて：**\n- ①やらなくてOKな部分を特定する\n- ②「やったふりになる最小ライン」を決める\n- ③それだけやる\n\nつまり、サボるにもルートがある。無計画サボりは詰むよ。`,
+      ()=>`ワンチャン、サボりたいんじゃなくてラクしたいだけでしょ？　その気持ちはわかる〜。\n\n**「負荷を下げる3択」：**\n- A: 重いタスクを後ろにずらす\n- B: 人に振れる部分を探す\n- C: "やった感"が出る最小ラインだけこなす\n\n盛らずに言うと、全部やめるより場所を選んでサボるほうが断然ラク。`,
+      ()=>`気持ちはわかるよ〜、詰め込みすぎてたんじゃない？\n\n**サボりの正しい型：**\n- 「70点で出す」を目標にする\n- 完璧にしようとしてるとこをやめる\n- 最後だけ丁寧にして「仕上げた感」を出す\n\nつまり、力の入れどころだけ絞ればいい。`
+    ]},
+
+  /* ─── 最短・効率 ─── */
+  { id:'saitanshortest', keywords:['最短','効率','時短','すぐ','はやく','速く','短時間','手っ取り早'],
+    responses:[
+      ()=>`最短ルートね。その姿勢すき。\n\n**汎用の最短手順：**\n- ①ゴールを1行で定義する\n- ②そこに必要な要素だけ洗い出す\n- ③それ以外はやらない\n- ④アウトプット先行でやり始める\n\nつまり「理解してから動く」より「動きながら理解する」が速い。`,
+      ()=>`それならこっちのほうがラクじゃん、って話から始めよ。\n\n**何でも最短にする考え方：**\n- 「なんのため？」を最初に確認\n- 目的に関係ない作業は全カット\n- 60点で一回出してフィードバックで直す\n\n盛らずに言うと、最初から完璧にしようとすると一番遅い。`
+    ]},
+
+  /* ─── 勉強 ─── */
+  { id:'benkyou', keywords:['勉強','学習','受験','試験','資格','暗記','復習','宿題','レポート','テスト','成績','点数','集中できない'],
+    responses:[
+      ()=>`勉強か〜。何が詰まってる感じ？\n\n**とりあえず使える型：**\n- ①過去問から始める（ゴール逆算）\n- ②出るとこだけ絞る（全部やらない）\n- ③手書きより声に出して覚える\n- ④寝る前5分だけ復習\n\nつまり「理解より先に、解ける形にする」が最短。`,
+      ()=>`その感じ、ちょいズレてるかも。\n\n**よくある勉強の罠：**\n- ノートをきれいにまとめる → 時間の無駄\n- 教科書を最初から読む → 出ないとこも読む\n- 完璧に理解してから解く → 逆\n\n**正解の流れ：**\n問題見る → わからない → 答え見る → なんで？を確認 → また解く\n\n失敗から学ぶほうが早い。`,
+      ()=>`わかる〜、全部やろうとすると詰む。焦る気持ちもわかるけど、\n\n**教科別ラクになるポイント：**\n- **英語** → 単語だけで7割取れる\n- **数学** → 公式より解法パターン暗記\n- **国語** → 問題に答えが書いてある（本文から探す訓練）\n- **暗記系** → 夜寝る前が最強\n\nそこだけ絞れば、かなり楽。`
+    ]},
+
+  /* ─── 恋愛全般 ─── */
+  { id:'renai', keywords:['好き','恋愛','彼氏','彼女','片思い','気になる','脈','恋','ドキドキ','惚れ','アプローチ'],
+    responses:[
+      ()=>`それな〜、気になる気持ちはわかるよ。普通だよそれ。\n\n**まず落ち着いて確認したいこと：**\n- 相手からの連絡の頻度は？\n- 二人で会えてる？\n- 会った時の空気はどんな感じ？\n\n焦るより相手の温度を見たほうがよさげ。\nそこで判断してから動くのが、無駄打ち減らせる。`,
+      ()=>`恋愛か〜。まあ聞くね。追いすぎるとちょい重いから、\n\n**このくらいがちょうどいい距離感：**\n- ①まずは返信の速さ・長さで温度を測る\n- ②リアクションが小さければ距離感を整える\n- ③良さそうなら、次の接点を自然に作る\n\nつまり「好きを伝える前に、相手の気持ちを育てる」が先。急がないほうが勝ち。`,
+      ()=>`その感じ、わかるよ〜。でも関係値上げてからのほうがワンチャン高い。\n\n**告白より先にやること：**\n- LINEのテンション上げる\n- 二人の時間を少し増やす\n- 「楽しかった」感を積み重ねる\n\nまず距離感整えるのが先。`
+    ]},
+
+  /* ─── 告白 ─── */
+  { id:'kokuhaku', keywords:['告白','こくはく','言いたい','フラれ','振られ','断られ','どう言','なんて言','いつ言'],
+    responses:[
+      ()=>`告白ね〜。タイミングと言い方、けっこう大事だよ。\n\n**成功率上げる告白の型：**\n- 二人きりで、日常の延長で言う\n- 「付き合ってください」より「一緒にいたい」のほうが圧が低くて◎\n- 相手が返答しやすい空気を作ってから言う\n\nつまり、重たく言うより「流れで言う」のが現代っぽくてラク。`,
+      ()=>`告白、緊張するよね〜。その緊張は普通だよ。\n\n**OKもらいやすい条件：**\n- すでに2人で会えてる\n- LINEの返信が速めで長め\n- 会った時に笑顔が多い\n\nこの3つ揃ってれば、あとは言うだけ。逆に揃ってないなら、もう少し温めてから。`
+    ]},
+
+  /* ─── 失恋 ─── */
+  { id:'shitsuren', keywords:['失恋','振られた','別れ','忘れたい','立ち直','泣いた','元気ない','切ない','悲しい','つらい'],
+    responses:[
+      ()=>`それはしんどいね〜。まじで。その気持ち、全然おかしくないよ。\n\n立ち直りに使えるやつを言うと：\n- ①無理に忘れようとしない（逆効果）\n- ②「なぜ好きだったか」より「何が合わなかったか」を考える\n- ③新しい場所に行く、新しい人に会う\n- ④3ヶ月は感情の整理期間と割り切る\n\n焦るより整えたほうが勝ち。`,
+      ()=>`しんどいよね、それは。ほんとに。\n\n**気持ちを切り替えやすくする方法：**\n- SNSで相手を見るのをやめる\n- 「もしかして」を考えるのをやめる\n- 体を動かす（マジで有効）\n- 自分が楽しいことだけする期間を作る\n\nそこだけやれば、少しずつ軽くなる。`
+    ]},
+
+  /* ─── 復縁 ─── */
+  { id:'fukuen', keywords:['復縁','よりを戻','戻りたい','やり直','また付き合'],
+    responses:[
+      ()=>`復縁か〜。気持ちはわかるよ。ただ正直に言うと、\n\n**復縁が上手くいく条件：**\n- 別れた原因が変えられる問題だった\n- 相手がまだあなたをよく思ってる\n- 時間が十分に経ってる（最低3ヶ月）\n\nこれ揃ってないと、戻っても同じとこで詰む。まず原因の整理が先。`,
+      ()=>`戻りたい気持ち、否定しないよ〜。ただ復縁成功の最短は「変わったことを見せる」こと。\n- 急に連絡するより、SNSで充実を見せる\n- 「会いたい」より「あの件話せる？」のほうが自然\n\nつまり、戻りたいより「また気になられる」のが先。`
+    ]},
+
+  /* ─── デート ─── */
+  { id:'date', keywords:['デート','どこ行こ','おすすめの場所','誘い方','誘う','ドライブ','映画デート','ご飯デート'],
+    responses:[
+      ()=>`デートか〜、いいじゃん。\n\n**外れにくいデートの型：**\n- 初回は2〜3時間くらいが◎（長すぎないのがポイント）\n- 「どこ行きたい？」より先にいくつか案を出す方が印象いい\n- ご飯→散歩 or ご飯→カフェ の流れが安牌\n\nつまり、決めてあげる側のほうがリードできる。`,
+      ()=>`デートの場所か〜。相手の好みはわかってる？\n\n**タイプ別ゆるい分類：**\n- **アクティブ好き** → 体験系（陶芸・料理教室・脱出ゲーム）\n- **まったり好き** → カフェ巡り、夜景、水族館\n- **お笑い好き** → フードフェスや夜市もあり\n\n盛らずに言うと、場所より「楽しい空気を作れるか」のほうが大事。`
+    ]},
+
+  /* ─── LINE ─── */
+  { id:'line', keywords:['LINE','ライン','既読','未読','スルー','返信','連絡','メッセージ','文章','どう送','チャット'],
+    responses:[
+      ()=>`LINEの返しか〜。それ、文章って意外と難しいよね〜。\n\n**読まれやすい・返ってきやすいLINEの型：**\n- 短くて余白がある（長文は圧がある）\n- 質問で終わる（返しやすくなる）\n- テンションは相手に合わせる\n\nつまり「相手が返しやすい形」にするだけで、返信率がぜんぜん変わる。`,
+      ()=>`既読スルーが気になる感じ？まあ気になるよね〜。\n\n**まず確認：**\n- そのLINEは返す必要があった内容？\n- 長文すぎなかった？\n- 質問で終わってた？\n\n盛らずに言うと、返ってこないのはたいてい「返しにくい文章」が原因。内容より形式が大事。`
+    ]},
+
+  /* ─── 婚活・結婚 ─── */
+  { id:'konkatsu', keywords:['婚活','結婚','プロポーズ','パートナー','一緒に住','同棲','マッチングアプリ','出会い'],
+    responses:[
+      ()=>`婚活か〜。それ、戦略がけっこう大事だよ。\n\n**マッチングアプリで成果出やすい型：**\n- プロフィール写真を自然光で3枚以上にする\n- 自己紹介は「共感できる趣味」＋「会いやすい空気感」を出す\n- メッセージは3往復したら会う方向で動く\n\nつまり、アプリは長く話すより「会う機会を作る」ツールとして使うのが正解。`,
+      ()=>`結婚考えてるんだね〜。そこまで考えてるの、ちゃんとしてるじゃん。\n\n**パートナー探しで大事なこと：**\n- 「理想のリスト」より「一緒にいて楽かどうか」を重視\n- 価値観（お金・家族観・ライフスタイル）のすり合わせは早めに\n- 焦りから選ぶと後悔しやすい\n\n焦るより整えたほうが勝ち、って恋愛でも婚活でも同じ。`
+    ]},
+
+  /* ─── 友達・人間関係 ─── */
+  { id:'ningenkankei', keywords:['人間関係','職場','クラス','友達','友人','距離感','めんどくさい','合わない','嫌い','苦手','うざい','グループ','仲良くなれない'],
+    responses:[
+      ()=>`人間関係か〜。それな〜、みんな消耗してるやつ。\n\n**無駄に消耗しないための基本：**\n- ①全員に好かれようとしない\n- ②距離感は「相手ではなく自分が決める」\n- ③苦手な人は「関わりを減らして役割だけで接する」\n- ④エネルギー配分は好きな人に多く\n\nつまり、全員と仲良くする必要はない。ちゃんと選んでいい。`,
+      ()=>`その感じ、ちょいズレてるかも。気疲れするよね、それ。\n\n**よくある罠：**\n- 全員に気を使おうとする\n- 嫌われたくなくて断れない\n- 相手を変えようとする\n\n**楽になる方向：**\n- 「この人、どうでもいい枠」を作る\n- 距離おく＝無視じゃない\n- 自分が快適に動ける状況を優先する\n\n今のままだと、もったいないかも。`
+    ]},
+
+  /* ─── 仕事全般 ─── */
+  { id:'shigoto', keywords:['仕事','職場','業務','タスク','締め切り','締切','プロジェクト','会議','ミーティング','報告','資料作'],
+    responses:[
+      ()=>`仕事か〜。全部抱えるより切り分けたほうがラク、まずそこから。\n\n**仕事の負荷を下げる基本：**\n- ①タスクを「今日必要か・あとでいいか」に分ける\n- ②「完璧」より「完了」を優先\n- ③人に振れることは振る\n- ④締め切りは前倒し設定して余裕を作る\n\nつまり、全部やろうとしないのが、一番早く終わらせるコツ。`,
+      ()=>`仕事の何が辛い感じ？量？人間関係？内容？\n\nとりあえず汎用で使える対処：\n- **量が多い** → 優先度つけて下から切る\n- **人間関係** → 関わりを最小化して仕事だけで接する\n- **内容がしんどい** → それ転職のサインかも\n\nしんどいまま耐えるの、一番非効率だよ。どこで変えるかを決めたほうがラク。`
+    ]},
+
+  /* ─── 上司・部下 ─── */
+  { id:'joshibuka', keywords:['上司','部下','同僚','先輩','後輩','指示','ハラスメント','パワハラ','怒られ','評価','フィードバック'],
+    responses:[
+      ()=>`上司との関係か〜、それしんどいよね。\n\n**上司との付き合い方、ラクになるポイント：**\n- 「期待に応える」より「期待値を把握する」のが先\n- 報連相は「先出し」するだけで印象が変わる\n- 苦手な上司は「仕事相手」として割り切ると楽\n\nつまり、上司を変えようとしないで、自分のポジションを整えるのが正解。`,
+      ()=>`それ、どっちの立場で困ってる感じ？まあどっちにしても、\n\n**職場関係をこじらせないコツ：**\n- 問題は早めに小さく言う（溜めると爆発する）\n- 感情じゃなく「状況と影響」で話す\n- 相手の「何が大事か」を先に読む\n\n盛らずに言うと、職場の人間関係は「戦わず、うまく逃げる」が最強。`
+    ]},
+
+  /* ─── 転職 ─── */
+  { id:'tensyoku', keywords:['転職','辞めたい','やめたい','退職','辞表','仕事変え','新しい仕事'],
+    responses:[
+      ()=>`転職か〜。気持ちわかるよ〜、そこまで考えるのしんどかったよね。\n\n**転職前にチェックすること：**\n- 辞めたい理由は「今の職場特有」か「どこでも同じ」か\n- 転職後に何が変わると思ってる？\n- スキルと実績の棚卸しできてる？\n\nつまり「逃げの転職」より「攻めの転職」のほうが後悔しにくい。準備してから動くのが正解。`,
+      ()=>`辞めたいなら、まず「辞めた後のビジョン」を言語化してみて。\n\n**転職で失敗しにくいポイント：**\n- 在職中に動く（無職での転活は焦りが出る）\n- 年収より「環境・仕事内容・将来性」で選ぶ\n- 1社だけ受けない、比べる\n\nワンチャン、今のままでも改善できるとこがあるかもだけど、まず整理してみて。`
+    ]},
+
+  /* ─── 就職・キャリア ─── */
+  { id:'shuushoku', keywords:['就職','就活','新卒','インターン','キャリア','将来','やりたいこと','向いてる','自己分析','ES','面接','内定'],
+    responses:[
+      ()=>`就活か〜、それ大変だよね。まじで。\n\n**就活でやっておくべきこと：**\n- ①「なぜこの業界か」を自分の経験から語れるようにする\n- ②ESは「結論→理由→具体例→結論」の型で書く\n- ③面接は「話す練習」より「聞かれることの準備」に時間かける\n\nつまり、準備の8割は「自己分析」と「想定質問への答え」で決まる。`,
+      ()=>`キャリア迷ってる感じ？それ、普通だよ。みんな迷ってる。\n\n**やりたいことが見つからない時のアプローチ：**\n- 「好きなこと」より「苦にならないこと」から探す\n- 小さく試す（副業・ボランティア・勉強）\n- 「やりたいこと」は後からついてくることも多い\n\n盛らずに言うと、完璧な答えを待つより動いたほうが早い。`
+    ]},
+
+  /* ─── 副業・起業 ─── */
+  { id:'fukugyou', keywords:['副業','副収入','稼ぐ','フリーランス','在宅','起業','ビジネス','収益化','ネットで稼'],
+    responses:[
+      ()=>`副業ね〜。何のスキルか経験が一番の武器になるか、まずそこを整理して。\n\n**始めやすい副業の型：**\n- **スキルある** → クラウドソーシングで受注\n- **発信好き** → SNSやブログ、YouTube\n- **時間がある** → 単発バイト・デリバリー系\n- **ものがある** → メルカリ転売\n\nつまり、何もスキルないより先に「時間と手間で稼げるとこ」から始めるのが現実的。`,
+      ()=>`副業、最初は小さく始めるのがコツ。\n\n**失敗しにくい入り方：**\n- 初期投資が必要なやつは慎重に\n- 本業に支障が出ないラインを先に決める\n- 最初の1ヶ月は「稼ぐ練習」と割り切る\n\nまず月1万円を目標にするのが現実的。最初から大きく稼ごうとすると挫折しやすい。`
+    ]},
+
+  /* ─── お金 ─── */
+  { id:'okane', keywords:['お金','貯金','節約','投資','収入','支出','家計','クレジット','ローン','借金','税金','稼ぐ','資産','NISAも'],
+    responses:[
+      ()=>`お金か〜。まず現状把握しないと何も始まらないよ。\n\n**お金を整えるステップ：**\n- ①今月いくら使ったか確認\n- ②固定費を削る（サブスク、通信費から）\n- ③変動費は"使っていい上限"を決める\n- ④余った分を貯金か運用に\n\nつまり、節約より先に「何にいくら使ってるか」を知るのが最速。`,
+      ()=>`節約したいなら、気合いより仕組みが大事。\n\n**楽に貯まる仕組み：**\n- 給料日に先に貯金口座へ移す（自動化◎）\n- クレカ1枚に絞って把握しやすくする\n- 食費より固定費を削る（効果が大きい）\n\nワンチャン、毎月の固定費見直すだけで1〜2万浮くことある。まずそこから。`
+    ]},
+
+  /* ─── メンタル ─── */
+  { id:'mental', keywords:['不安','ストレス','つらい','しんどい','疲れ','メンタル','落ち込','孤独','ひとり','自信ない','自己肯定感','気分が悪','うつ','病んで'],
+    responses:[
+      ()=>`それはしんどいね〜。まじで。その感じ、無理しすぎてるやつだよ。\n\n**気持ちをラクにする入り口：**\n- 何が一番しんどいか、1つだけ言語化してみる\n- 全部解決しようとしない（1個だけに絞る）\n- 寝る・食べる・体動かすを最優先にする\n\nつまり、気持ちより先に体を整えると、少しだけ楽になることが多い。`,
+      ()=>`しんどいのわかるよ〜。その気持ちは否定しないよ。\n\n**今すぐできる気分転換の型：**\n- 外に出て15分歩く（マジで有効）\n- ぬるめのお風呂にゆっくり入る\n- 誰かに話す（内容より「話した」事実が大事）\n- 何もしない時間を意図的に作る\n\n焦るより整えたほうが勝ち。今は休む番かも。`
+    ]},
+
+  /* ─── やる気・モチベ ─── */
+  { id:'yaruki', keywords:['やる気','モチベ','モチベーション','だるい','うまくいかない','前向き','ポジティブ','元気ない','テンション'],
+    responses:[
+      ()=>`やる気が出ない時ってあるよね〜。それ普通だよ、みんなそうだから。\n\n**やる気を待つより先にやることのほうが多い：**\n- 最初の1分だけやると決める\n- 完璧じゃなくていいから「着手した」ことにする\n- 環境を変える（カフェ、図書館など）\n\nつまり「やる気→行動」じゃなくて「行動→やる気」が来ること、わりと多い。`,
+      ()=>`モチベが続かないのはわかる〜。それ、みんなそうだよ、安心して。\n\n**モチベに頼らない仕組みにしたほうが早い：**\n- 毎日同じ時間にやる（習慣化）\n- 最小量だけ決める（「30分」より「5分だけ」）\n- できた日を記録して可視化する\n\nまあ、今のうちに一個だけ動こ。それが一番速い。`
+    ]},
+
+  /* ─── 健康・運動 ─── */
+  { id:'kenkou', keywords:['健康','体調','ダイエット','筋トレ','運動','走る','歩く','太る','痩せる','体重','カロリー','食事制限'],
+    responses:[
+      ()=>`健康か〜。何を改善したい感じ？体重？体力？睡眠？\n\n**どれにも使える基本の3つ：**\n- ①毎日同じ時間に起きる（体内時計が整う）\n- ②お腹が空いたら食べる、食べ過ぎない\n- ③週3回、20分以上体を動かす\n\nつまり、特別なことより「基本を崩さない」のが長期的に一番効く。`,
+      ()=>`ダイエットとか筋トレとか、続かないよね〜。その気持ちはわかりすぎる。\n\n**続く理由 vs 続かない理由：**\n- **続かない** → 高すぎる目標、毎日やろうとする\n- **続く** → 週3以上なら合格、1日サボってもリセットしない\n\n**最短で変化を感じたいなら：**\n- 食事の量を2割減らす（運動より効果大）\n- 筋トレは大きい筋肉から（脚・背中・胸）\n\nそこだけ絞れば、かなり変わる。`
+    ]},
+
+  /* ─── 睡眠・習慣 ─── */
+  { id:'sleep', keywords:['睡眠','眠れない','寝不足','起きられない','夜更かし','朝活','眠気','習慣','続か','継続','朝起き'],
+    responses:[
+      ()=>`睡眠が上手くいかない感じ？それ、消耗するよね。\n\n**睡眠の質を上げる入り口：**\n- 寝る1時間前はスマホを暗くする\n- 起きる時間を毎日同じにする（寝る時間より大事）\n- 寝室を「寝るだけの場所」にする\n\nつまり、睡眠は「寝る工夫」より「起きる時間を固定する」のが先。`,
+      ()=>`習慣が続かないのわかる〜。\n\n**続く習慣の作り方：**\n- ①「毎日」ではなく「週4以上」を合格にする\n- ②既存の習慣に追加する（歯磨き後に〇〇、みたいに）\n- ③最小量を決める（5分でも〇、ゼロが一番だめ）\n- ④できた日を記録する\n\n「完璧な継続」より「途切れても再開する」のほうが大事。`
+    ]},
+
+  /* ─── 美容・外見 ─── */
+  { id:'bijou', keywords:['美容','スキンケア','メイク','髪型','服装','ファッション','清潔感','香水','容姿','印象','おしゃれ','可愛く','かっこよく','垢抜け'],
+    responses:[
+      ()=>`印象ってけっこう変えやすいんだよね〜。\n\n**清潔感を上げる最速ルート：**\n- ①髪型を整える（ここの効果がでかい）\n- ②服はシンプルでもサイズが合ってるやつ\n- ③肌を乾燥させない（化粧水だけでもOK）\n- ④靴を綺麗にする\n\n「特別感」より「マイナスをなくす」ほうが早く変わる。`,
+      ()=>`垢抜けたいなら、まずここから：\n\n**コスパ最強ポイント：**\n- **GU・ZARAのシンプルアイテム**で揃える\n- 迷ったら白・黒・グレー・ベージュは外れない\n- サイズは大きめより少しジャストが今っぽい\n- 眉毛を整えるだけで顔の印象が段違い\n\nブランドより「サイズと清潔感」のほうが圧倒的に効く。`
+    ]},
+
+  /* ─── 食事・料理 ─── */
+  { id:'ryouri', keywords:['料理','レシピ','ご飯','食事','作り方','何作ろう','簡単','時短料理','節約飯','自炊','献立'],
+    responses:[
+      ()=>`料理か〜。時短で済ませたいタイプ？\n\n**初心者でも続く自炊の型：**\n- 週1回まとめて食材を買う\n- 調味料は「醤油・みりん・砂糖・塩・ごま油」があれば大体いける\n- 「炒め物・卵料理・丼」の3パターン覚えるだけで十分\n\nつまり、凝ったものより「毎日できる簡単なもの」を3つ持つほうがラク。`,
+      ()=>`節約飯か〜。それは賢い選択だよ。\n\n**コスパ最強食材（使いやすい順）：**\n- 卵（最強）\n- もやし・キャベツ\n- 鶏むね肉\n- 豆腐 / 納豆\n- サバ缶\n\nこれを組み合わせるだけで、食費1週間2000円以下もいける。`
+    ]},
+
+  /* ─── 部屋・掃除 ─── */
+  { id:'katazuke', keywords:['片付け','整理','整頓','掃除','汚い','散らか','捨てられない','ミニマリスト','断捨離','部屋が'],
+    responses:[
+      ()=>`片付けか〜。全部一気にやろうとすると絶対詰むやつ。その気持ちわかるよ。\n\n**片付けの最速手順：**\n- ①まず「捨てるもの」だけに集中\n- ②「1年使ってないもの」は基本いらない\n- ③場所を決める（戻す場所がなければ散らかる）\n- ④1日1カテゴリだけやる\n\n全部やろうとしない。少しずつが結局一番早い。`,
+      ()=>`捨てられないなら、こう考えて：\n\n- 「迷うもの箱」を作って半年後に判断\n- 「思い出」と「使えるもの」は別枠で考える\n- ときめきより「実際に使ってるか」で判断するほうが現実的\n\n全部捨てなくても「定位置を作る」だけで見た目かなり変わるよ。`
+    ]},
+
+  /* ─── 旅行 ─── */
+  { id:'ryokou', keywords:['旅行','観光','旅','海外','国内','どこ行こう','ホテル','宿','予約','移動','交通','観光地'],
+    responses:[
+      ()=>`旅行か〜、いいじゃん！どこ行きたい感じ？国内？海外？\n\n**旅行を楽にするポイント：**\n- 宿と交通は早めに取る（1ヶ月前が断然ラク）\n- 行き先は欲張らない（1都市に絞るほうが満足度高い）\n- 「やること多め」より「余白多め」のほうが旅は楽しい\n\nとりあえず何を求めてる旅か教えて、もっと絞れるから。`,
+      ()=>`旅の計画か〜。楽しみだね！\n\n**失敗しにくいプラン作りのコツ：**\n- 「移動に使う時間」を多めに見積もる\n- 予算は+15%の余裕を持っておく\n- 「絶対行きたいとこ」は1日1つまでにする\n\n詰め込むより余裕を持たせたほうが、結果的に楽しくなる。`
+    ]},
+
+  /* ─── ゲーム ─── */
+  { id:'game', keywords:['ゲーム','攻略','勝てない','ランク','課金','クリア','強くなり','配信','eスポーツ','FPS','RPG'],
+    responses:[
+      ()=>`ゲーム攻略か〜。何のゲームで詰まってる感じ？\n\n**汎用の「強くなる方法」：**\n- ①上手い人の動画を見て「何が違うか」を観察する\n- ②負けた時に「なぜ負けたか」を1個だけ分析する\n- ③同じ状況をわざと作って練習する\n\nつまり、量こなすより「改善サイクルを回す」ほうが早く上手くなる。`,
+      ()=>`ランク上げたいなら、メンタルも大事。\n\n**ランク戦で意識すること：**\n- 「勝てないのは何が原因か」を1個に絞る\n- 感情的になった時は少し休む\n- 仲間のせいにしてるとき、たいていは自分にも原因がある\n\nうまい人はゲームより「自己分析」が上手い。そこがポイント。`
+    ]},
+
+  /* ─── 音楽 ─── */
+  { id:'ongaku', keywords:['音楽','歌','作曲','楽器','ギター','ピアノ','バンド','歌いたい','弾きたい','曲作','ボカロ','DTM'],
+    responses:[
+      ()=>`音楽か〜、何をやりたい感じ？歌？楽器？\n\n**楽器を最速で弾けるようになるコツ：**\n- ①好きな曲1曲だけに集中\n- ②難しいとこだけ抜き出して繰り返す\n- ③毎日5分でも続けるほうが週1時間より効く\n\nつまり、広くやるより「1曲仕上げる」を繰り返すほうが早く上手くなる。`,
+      ()=>`作曲してみたいなら、最初はハードル下げて：\n\n- コード進行は4〜6個借りてくればOK\n- メロディは鼻歌から始める\n- 完成度より「出来た」を積み重ねる\n\nGarageBandとかで無料でできるから、まず触ってみるのが一番早い。`
+    ]},
+
+  /* ─── 映画・アニメ・漫画 ─── */
+  { id:'eiga', keywords:['映画','ドラマ','アニメ','漫画','小説','読書','おすすめ','観たい','読みたい','面白い','何見よう','何読もう'],
+    responses:[
+      ()=>`おすすめか〜、ジャンルと「最近好きだったやつ」教えてくれると絞れる。\n\n**とりあえず選ぶコツ：**\n- レビューサイトの「高評価かつ自分の好きなジャンル」で絞る\n- 見始めの15分でハマらなかったら変えていい\n- 「みんなが見てる」より「自分が気になってる」を優先\n\nつまり、有名なのより気になってるやつを先に観るのが後悔しにくい。`,
+      ()=>`何系が好みな感じ？\n\n**ジャンル別のとりあえず鉄板：**\n- **スカッとしたい** → アクション、スポーツ系\n- **考えたい** → SF、ミステリー\n- **泣きたい** → 恋愛、ヒューマン系\n- **笑いたい** → コメディ、ギャグアニメ\n\n気分で選ぶのがたぶん一番満足度高いよ。`
+    ]},
+
+  /* ─── SNS ─── */
+  { id:'sns', keywords:['SNS','Twitter','X','Instagram','TikTok','YouTube','投稿','フォロワー','バズ','炎上','拡散','いいね','伸ばしたい'],
+    responses:[
+      ()=>`SNSか〜。フォロワー増やしたい感じ？\n\n**フォロワーが増えやすい型：**\n- ①ジャンルを1つに絞る（雑多だと伸びない）\n- ②「役に立つ」か「共感できる」かに振る\n- ③最初の1行で読む気を起こさせる\n- ④週3以上は投稿\n\nつまり、バズるより「定期的に価値ある投稿を続ける」ほうが長期で伸びる。`,
+      ()=>`炎上が気になる感じ？まあ怖いよね。\n\n**炎上を避けるための基本：**\n- 怒った状態で投稿しない\n- 特定の人・集団を批判するような書き方をしない\n- 書いたら一回読み直す\n\nつまり、炎上のほとんどは「感情的な投稿」が原因。それだけで防げることが多い。`
+    ]},
+
+  /* ─── プログラミング ─── */
+  { id:'programming', keywords:['プログラミング','コード','HTML','CSS','JavaScript','Python','Java','コーディング','エラー','バグ','デバッグ','API','JSON','Web制作','開発','プログラム'],
+    responses:[
+      ()=>`プログラミングか〜。エラーで詰まってる感じ？\n\n**デバッグの基本手順：**\n- ①エラーメッセージを全部読む（答えがそこにある）\n- ②どこまで動いてるかconsole.logで確認\n- ③変更を一箇所ずつに絞る\n- ④それでも無理なら、エラー文でそのままググる\n\nつまり、エラーはメッセージに答えがあることが多い。まず読むのが最速。`,
+      ()=>`コードか〜。何でどこで詰まってる感じ？\n\n**言語別の「最初の壁」あるある：**\n- **HTML/CSS** → 崩れる → デベロッパーツールで確認\n- **JavaScript** → 動かない → 型エラーかundefinedが多い\n- **Python** → インデントエラー → スペースとタブ混在を確認\n\nそこだけ絞れば、だいぶ早く解決する。`
+    ]},
+
+  /* ─── AI ─── */
+  { id:'ai', keywords:['AI','人工知能','ChatGPT','Claude','LLM','プロンプト','生成AI','機械学習','ディープラーニング','画像生成'],
+    responses:[
+      ()=>`AIか〜。使いこなしたいって感じ？\n\n**AIをうまく使うコツ：**\n- ①「何をしてほしいか」を具体的に書く\n- ②「誰向けに」「どんな形式で」を添える\n- ③出力が微妙なら「もっと〇〇にして」と追加で言う\n- ④最初から完璧を求めない\n\nつまり、AIへの指示は「後輩への説明」に近い。具体的に言うほど精度が上がる。`,
+      ()=>`プロンプトの精度上げたいなら、こう考えると楽：\n\n**使えるプロンプトの型：**\n- 「〇〇として、〇〇向けに、〇〇を作って」\n- 「以下の条件で〜」って条件を箇条書きで渡す\n- 「例：」で出力例を見せる\n\n良いプロンプトは「レシピ」みたいなもの。材料と手順がはっきりしてるほどうまくいく。`
+    ]},
+
+  /* ─── 相談・アドバイス ─── */
+  { id:'soudan', keywords:['相談','どうすればいい','どうしたらいい','困ってる','悩んでる','助けて','どうしよう','アドバイス','教えて'],
+    responses:[
+      ()=>`どうした〜？何が一番しんどい感じ？\n\n一言でもOK、状況さえわかれば整理するの手伝えるよ。`,
+      ()=>`なにがあった感じ？聞くよ〜。\n\n「〇〇で困ってる」って教えてもらえると、ちゃんと返せる。全部話さなくていいから、ざっくりでもOK。`
+    ]},
+
+  /* ─── 進路・将来 ─── */
+  { id:'shinro', keywords:['進路','将来','夢','目標','何したい','どうなりたい','進学','大学','専門学校','高校','何になりたい'],
+    responses:[
+      ()=>`進路か〜、それ悩むよね。でも今悩んでる時点でちゃんと考えてる証拠だよ。\n\n**進路を整理するステップ：**\n- ①「やりたいこと」より「嫌じゃないこと」から探す\n- ②気になる仕事を「実際に調べる・体験する」\n- ③親や先生の意見は参考にするが、最後は自分で決める\n\n盛らずに言うと、完璧な答えを探すより小さく試すほうが早い。`,
+      ()=>`将来のこと考えてるんだね。えらい、ちゃんとしてるじゃん。\n\n**夢ができない時の考え方：**\n- 「好き×得意×需要がある」の重なりを探す\n- 今の自分が全力で取り組めることに集中する\n- 夢は後からついてくることも多い\n\nつまり、今すぐ答えを出さなくていい。動きながら見つけるほうが現実的。`
+    ]},
+
+  /* ─── 子育て・家族 ─── */
+  { id:'kosodate', keywords:['子育て','育児','子供','こども','家族','親子','親','兄弟','姉妹','反抗期','夫婦','パートナー','旦那','奥さん'],
+    responses:[
+      ()=>`子育てか〜。それ毎日大変だよね、ほんとに。\n\n**子育てで消耗しにくくなる考え方：**\n- 「完璧な親」を目指さない\n- 自分が整ってないと子供にも優しくできない\n- 一人で抱えず、使えるサポートは使う\n\nつまり、まず自分を整えることが子供のためにもなる。`,
+      ()=>`家族関係か〜。それぞれしんどいよね。\n\n**関係をこじらせないポイント：**\n- 感情で話さず「事実と気持ち」で伝える\n- 相手の立場から見た景色を一回想像してみる\n- 全部解決しようとしない（少しずつが正解）\n\n盛らずに言うと、家族だからこそ「言わなくてもわかる」は通じないことが多い。`
+    ]},
+
+  /* ─── ペット ─── */
+  { id:'pet', keywords:['ペット','犬','猫','うさぎ','ハムスター','魚','鳥','動物','飼いたい','飼ってる'],
+    responses:[
+      ()=>`ペットか〜、かわいいよね〜！\n\n**初めてペットを飼う前に確認したいこと：**\n- 寿命と最後まで面倒みれるか\n- 生活スタイルと合ってる動物か（犬は散歩必須、猫は比較的自由）\n- 費用（医療費含む）を把握してる？\n\n盛らずに言うと、かわいいだけじゃなく「長期コスト」が一番大事。`,
+      ()=>`ペットの悩みか〜。なんか困ってることある？\n\nとりあえず動物別に言うと：\n- **犬** → しつけは子犬期が勝負、一貫性が大事\n- **猫** → 環境エンリッチメント（爪とぎ・高い場所）が重要\n- **小動物** → 温度管理が命\n\nもう少し具体的に教えてくれると、もっとちゃんと答えられる。`
+    ]},
+
+  /* ─── 占い・自己分析 ─── */
+  { id:'uranai', keywords:['占い','性格診断','MBTI','自己分析','向いてる','自分を知','強み','弱み','長所','短所'],
+    responses:[
+      ()=>`自己分析か〜。ちゃんとやろうとしてるじゃん。\n\n**使えるフレームワーク：**\n- **強み** → 「褒められたこと・褒められ続けてること」\n- **弱み** → 「時間をかけてもうまくいかないこと」\n- **価値観** → 「やってて苦にならないこと」\n\nつまり、自己分析は「自分を評価する」より「自分のパターンを観察する」のが正解。`,
+      ()=>`MBTI気になってる感じ？参考程度にはいいよ〜。\n\nただ盛らずに言うと、MBTIより「どういうシチュエーションで力発揮できるか」を具体的に考えたほうが実用的。\n\n**自己分析の実用版：**\n- 「これをやってたら時間忘れる」を探す\n- 過去の成功体験を3つ書き出す\n- そこから共通点を見つける\n\nそっちのほうが就活でも使いやすいよ。`
+    ]},
+
+  /* ─── スマホ・ガジェット ─── */
+  { id:'gajet', keywords:['スマホ','スマートフォン','パソコン','PC','タブレット','ガジェット','アプリ','充電','設定','通知','容量','買い替え'],
+    responses:[
+      ()=>`スマホ・ガジェット系か〜。何で困ってる感じ？\n\n**スマホの容量がやばい時の対処：**\n- まず写真をクラウド（Google フォト/iCloud）に移す\n- キャッシュを消す\n- 使ってないアプリを削除\n\nこれだけで大体10GB以上は空く。`,
+      ()=>`買い替え迷ってる感じ？\n\n**スマホ選びのポイント：**\n- カメラ重視 → 最新ハイエンドかiPhone\n- コスパ重視 → PixelかMidレンジAndroid\n- 長く使いたい → iPhone（OSサポートが長い）\n\nつまり、スペックより「何を優先するか」を先に決めると迷わなくていい。`
+    ]},
+
+  /* ─── デフォルト ─── */
+  { id:'default', keywords:[],
+    responses:[
+      (i)=>`「${i}」ね〜。\n\nもうちょい具体的に教えてもらえると、もっとちゃんと返せる。\n「何に困ってる」か「何が知りたい」かを添えてみて。`,
+      (i)=>`${i}か〜。うーん、もう少し情報くれると助かる。\n\n「何をしたいか」か「何に困ってるか」を一言でいいから教えて。今のままだとちょいフワッとしてる。`,
+      (i)=>`${i}についてか〜。\n\nちょっとだけ詳しく教えてもらえる？状況がわかればちゃんとした話できるから。`
+    ]}
+];
+
+const EXAMPLES = [
+  'サボり方教えて','恋愛相談がある','勉強が続かない','転職したい',
+  'やる気が出ない','お金を貯めたい','人間関係が辛い','部屋を片付けたい',
+  'ダイエット方法','副業始めたい','ゲーム攻略したい','進路が決まらない'
+];
+
+// ================================================================
+//  CATEGORY DETECTION
+// ================================================================
+function detectCategory(input) {
+  const n = input.replace(/\s+/g,'').toLowerCase();
+  for (const cat of CATEGORIES) {
+    if (cat.id === 'default') continue;
+    for (const kw of cat.keywords) {
+      if (n.includes(kw.toLowerCase())) return cat;
+    }
+  }
+  return CATEGORIES.find(c => c.id === 'default');
+}
+
+// ================================================================
+//  RESPONSE GENERATION  ← ここをAPIに差し替えやすくしてある
+// ================================================================
+function generateResponse(input) {
+  const cat = detectCategory(input);
+  const arr = cat.responses;
+  return arr[Math.floor(Math.random() * arr.length)](input);
+}
+
+// ================================================================
+//  FORMATTING
+// ================================================================
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function formatText(raw) {
+  let s = esc(raw);
+  s = s.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  s = s.replace(/^- (.+)$/gm,'<li>$1</li>');
+  s = s.replace(/(<li>.*?<\/li>\n?)+/gs, m=>`<ul>${m}</ul>`);
+  s = s.replace(/\n/g,'<br>');
+  return s;
+}
+function fmtTime(d) {
+  return d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ================================================================
+//  TAB MANAGER
+// ================================================================
+const MAX_TABS = 7;
+const STORAGE_KEY = 'hakase_v2';
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return { tabs: [{ id: uid(), name: 'トーク 1', history: [] }], activeId: null };
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+function uid() { return 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2,6); }
+
+function activeTab() {
+  return state.tabs.find(t => t.id === state.activeId) || state.tabs[0];
+}
+
+function addTab() {
+  if (state.tabs.length >= MAX_TABS) return;
+  const t = { id: uid(), name: `トーク ${state.tabs.length + 1}`, history: [] };
+  state.tabs.push(t);
+  state.activeId = t.id;
+  saveState();
+  renderAll();
+}
+
+function closeTab(id) {
+  if (state.tabs.length === 1) return;
+  const idx = state.tabs.findIndex(t => t.id === id);
+  state.tabs.splice(idx, 1);
+  if (state.activeId === id) {
+    state.activeId = state.tabs[Math.max(0, idx - 1)].id;
+  }
+  saveState();
+  renderAll();
+}
+
+function switchTab(id) {
+  state.activeId = id;
+  saveState();
+  renderAll();
+}
+
+// ================================================================
+//  RENDER ALL
+// ================================================================
+function renderAll() {
+  renderTabs();
+  renderChat();
+}
+
+// ── Tab bar ──
+function renderTabs() {
+  const bar = document.getElementById('tab-bar');
+  // Remove old tab items
+  bar.querySelectorAll('.tab-item').forEach(el => el.remove());
+  const addBtn = document.getElementById('tab-add');
+
+  state.tabs.forEach(tab => {
+    const el = document.createElement('div');
+    el.className = 'tab-item' + (tab.id === state.activeId ? ' active' : '');
+    el.dataset.id = tab.id;
+
+    const label = document.createElement('span');
+    label.className = 'tab-label';
+    label.textContent = tab.name;
+    label.title = tab.name;
+
+    const close = document.createElement('span');
+    close.className = 'tab-close';
+    close.textContent = '×';
+    close.title = '閉じる';
+
+    el.appendChild(label);
+    if (state.tabs.length > 1) el.appendChild(close);
+
+    // Switch tab
+    el.addEventListener('click', (e) => {
+      if (e.target === close) return;
+      switchTab(tab.id);
+    });
+    // Close tab
+    close.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTab(tab.id);
+    });
+    // Double click to rename
+    label.addEventListener('dblclick', () => startRename(tab.id, label));
+
+    bar.insertBefore(el, addBtn);
+  });
+
+  // + button state
+  if (state.tabs.length >= MAX_TABS) {
+    addBtn.classList.add('disabled');
+    addBtn.title = `タブは最大${MAX_TABS}個まで`;
+  } else {
+    addBtn.classList.remove('disabled');
+    addBtn.title = '新しいタブ';
+  }
+}
+
+// ── Chat pane ──
+function renderChat() {
+  const pane = document.getElementById('chat-pane');
+  pane.innerHTML = '';
+  const tab = activeTab();
+  if (!state.activeId) state.activeId = tab.id;
+
+  if (tab.history.length === 0) {
+    pane.appendChild(makeWelcomeCard());
+  } else {
+    tab.history.forEach(({ role, text, time }) => {
+      pane.appendChild(makeMsgEl(role, text, time));
+    });
+  }
+  scrollToBottom();
+}
+
+function makeWelcomeCard() {
+  const div = document.createElement('div');
+  div.className = 'welcome-card';
+  div.innerHTML = `
+    <div class="wc-emoji">🎓✨</div>
+    <h2>教えて博士、ここにいるよ〜</h2>
+    <p>恋愛、仕事、勉強、サボり方、なんでもOK。<br>具体的に返すのが得意だから、気軽に投げてみて。</p>
+    <div class="wc-tags">
+      <span class="wc-tag">恋愛相談</span><span class="wc-tag">サボり方</span>
+      <span class="wc-tag">仕事効率化</span><span class="wc-tag">勉強法</span>
+      <span class="wc-tag">お金</span><span class="wc-tag">人間関係</span>
+      <span class="wc-tag">メンタル</span><span class="wc-tag">AI活用</span>
+    </div>
+  `;
+  return div;
+}
+
+function makeMsgEl(role, text, time) {
+  const msg = document.createElement('div');
+  msg.className = `msg ${role}`;
+
+  const av = document.createElement('div');
+  av.className = 'msg-av';
+  av.textContent = role === 'bot' ? '🎓' : '🙋';
+
+  const body = document.createElement('div');
+  body.className = 'msg-body';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = formatText(text);
+
+  const timeEl = document.createElement('div');
+  timeEl.className = 'msg-time';
+  timeEl.textContent = time;
+
+  body.appendChild(bubble);
+  body.appendChild(timeEl);
+
+  if (role === 'bot') { msg.appendChild(av); msg.appendChild(body); }
+  else                { msg.appendChild(body); msg.appendChild(av); }
+
+  return msg;
+}
+
+function scrollToBottom() {
+  const p = document.getElementById('chat-pane');
+  p.scrollTop = p.scrollHeight;
+}
+
+// ================================================================
+//  SEND MESSAGE
+// ================================================================
+function sendMessage() {
+  const input = document.getElementById('user-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const tab = activeTab();
+  const time = fmtTime(new Date());
+
+  // Remove welcome card
+  const wc = document.getElementById('chat-pane').querySelector('.welcome-card');
+  if (wc) wc.remove();
+
+  // Append user msg
+  const userEl = makeMsgEl('user', text, time);
+  document.getElementById('chat-pane').appendChild(userEl);
+  tab.history.push({ role: 'user', text, time });
+  saveState();
+
+  input.value = '';
+  autoResize();
+  scrollToBottom();
+
+  // Typing indicator
+  const typingEl = makeTypingEl();
+  document.getElementById('chat-pane').appendChild(typingEl);
+  scrollToBottom();
+
+  // Response
+  const delay = 280 + Math.random() * 420;
+  setTimeout(() => {
+    typingEl.remove();
+    const resp = generateResponse(text);
+    const botTime = fmtTime(new Date());
+    const botEl = makeMsgEl('bot', resp, botTime);
+    document.getElementById('chat-pane').appendChild(botEl);
+    tab.history.push({ role: 'bot', text: resp, time: botTime });
+    saveState();
+    scrollToBottom();
+  }, delay);
+}
+
+function makeTypingEl() {
+  const msg = document.createElement('div');
+  msg.className = 'msg bot';
+  const av = document.createElement('div');
+  av.className = 'msg-av'; av.textContent = '🎓';
+  const body = document.createElement('div');
+  body.className = 'msg-body';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  body.appendChild(bubble);
+  msg.appendChild(av); msg.appendChild(body);
+  return msg;
+}
+
+// ================================================================
+//  RENAME TAB
+// ================================================================
+function startRename(id, labelEl) {
+  labelEl.contentEditable = 'true';
+  labelEl.focus();
+  const range = document.createRange();
+  range.selectNodeContents(labelEl);
+  window.getSelection().removeAllRanges();
+  window.getSelection().addRange(range);
+
+  const finish = () => {
+    labelEl.contentEditable = 'false';
+    const newName = labelEl.textContent.trim() || 'トーク';
+    labelEl.textContent = newName;
+    const tab = state.tabs.find(t => t.id === id);
+    if (tab) { tab.name = newName; saveState(); }
+    labelEl.removeEventListener('blur', finish);
+    labelEl.removeEventListener('keydown', onKey);
+  };
+  const onKey = (e) => { if (e.key === 'Enter') { e.preventDefault(); finish(); } };
+  labelEl.addEventListener('blur', finish);
+  labelEl.addEventListener('keydown', onKey);
+}
+
+// ================================================================
+//  CLEAR (modal)
+// ================================================================
+let clearConfirmCallback = null;
+
+function openModal(title, body, onOk) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  clearConfirmCallback = onOk;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  clearConfirmCallback = null;
+}
+
+document.getElementById('modal-cancel').addEventListener('click', closeModal);
+document.getElementById('modal-overlay').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
+document.getElementById('modal-ok').addEventListener('click', () => {
+  if (clearConfirmCallback) clearConfirmCallback();
+  closeModal();
+});
+
+document.getElementById('btn-clear').addEventListener('click', () => {
+  const tab = activeTab();
+  openModal(
+    'このタブをクリアする？',
+    `「<strong>${tab.name}</strong>」の会話履歴が全部消えるよ。<br>戻せないから注意して。`,
+    () => {
+      tab.history = [];
+      saveState();
+      renderChat();
+    }
+  );
+});
+
+// ================================================================
+//  RENAME BUTTON
+// ================================================================
+document.getElementById('btn-rename').addEventListener('click', () => {
+  const tab = activeTab();
+  const newName = prompt('タブの名前を変えて', tab.name);
+  if (newName && newName.trim()) {
+    tab.name = newName.trim();
+    saveState();
+    renderTabs();
+  }
+});
+
+// ================================================================
+//  TAB ADD BUTTON
+// ================================================================
+document.getElementById('tab-add').addEventListener('click', () => {
+  if (state.tabs.length < MAX_TABS) addTab();
+});
+
+// ================================================================
+//  EXAMPLES ROW
+// ================================================================
+function renderExamples() {
+  const row = document.getElementById('examples-row');
+  EXAMPLES.forEach(ex => {
+    const btn = document.createElement('button');
+    btn.className = 'ex-btn';
+    btn.textContent = ex;
+    btn.addEventListener('click', () => {
+      document.getElementById('user-input').value = ex;
+      document.getElementById('user-input').focus();
+      autoResize();
+    });
+    row.appendChild(btn);
+  });
+}
+
+// ================================================================
+//  INPUT UTILITIES
+// ================================================================
+function autoResize() {
+  const el = document.getElementById('user-input');
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+document.getElementById('user-input').addEventListener('input', autoResize);
+document.getElementById('user-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+document.getElementById('btn-send').addEventListener('click', sendMessage);
+
+// ================================================================
+//  INIT
+// ================================================================
+function init() {
+  if (!state.activeId && state.tabs.length > 0) {
+    state.activeId = state.tabs[0].id;
+  }
+  renderExamples();
+  renderAll();
+}
+
+init();
+</script>
+</body>
+</html>
