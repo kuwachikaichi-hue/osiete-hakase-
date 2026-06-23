@@ -308,6 +308,178 @@ body {
   .bubble { font-size: 13px; }
   #header { padding: 8px 12px; }
 }
+
+/* ====================================================
+   HAKASE NEO ORACLE UI PATCH
+==================================================== */
+
+:root{
+
+  --neo-bg:#080b12;
+  --neo-panel:#101826;
+  --neo-panel2:#162235;
+
+  --neo-cyan:#52e3ff;
+  --neo-violet:#8f6fff;
+  --neo-gold:#ffd86b;
+
+  --neo-text:#f3f8ff;
+}
+
+/* 背景 */
+
+body{
+
+  background:
+    radial-gradient(
+      circle at 20% 10%,
+      rgba(82,227,255,.12),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 80% 20%,
+      rgba(143,111,255,.10),
+      transparent 40%
+    ),
+    linear-gradient(
+      180deg,
+      #06080d,
+      #080b12
+    );
+
+  color:var(--neo-text);
+}
+
+/* ガラス化 */
+
+.chat-container,
+.sidebar,
+.chat-pane,
+.input-area,
+.welcome-card{
+
+  background:rgba(16,24,38,.72);
+
+  backdrop-filter:blur(16px);
+
+  border:1px solid rgba(82,227,255,.15);
+
+  box-shadow:
+    0 0 25px rgba(82,227,255,.08);
+}
+
+/* タブ */
+
+.tab-item{
+
+  border:1px solid rgba(255,255,255,.08);
+
+  transition:.25s;
+}
+
+.tab-item:hover{
+
+  border-color:var(--neo-cyan);
+
+  box-shadow:
+    0 0 12px rgba(82,227,255,.35);
+}
+
+.tab-item.active{
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(82,227,255,.22),
+      rgba(143,111,255,.22)
+    );
+
+  border-color:var(--neo-cyan);
+}
+
+/* メッセージ */
+
+.msg.user .bubble{
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--neo-violet),
+      #5f47ff
+    );
+
+  color:white;
+}
+
+.msg.bot .bubble{
+
+  background:
+    rgba(255,255,255,.05);
+
+  border:
+
+    1px solid
+    rgba(82,227,255,.20);
+}
+
+/* ボタン */
+
+button{
+
+  transition:.25s;
+}
+
+button:hover{
+
+  transform:translateY(-2px);
+
+  box-shadow:
+    0 0 18px rgba(82,227,255,.35);
+}
+
+/* 送信 */
+
+#btn-send{
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--neo-cyan),
+      var(--neo-violet)
+    );
+
+  color:black;
+
+  font-weight:700;
+}
+
+/* Welcome */
+
+.wc-emoji{
+
+  font-size:72px;
+
+  filter:
+    drop-shadow(
+      0 0 18px
+      rgba(82,227,255,.6)
+    );
+}
+
+.welcome-card h2{
+
+  background:
+    linear-gradient(
+      90deg,
+      var(--neo-cyan),
+      var(--neo-gold)
+    );
+
+  -webkit-background-clip:text;
+
+  color:transparent;
+}
+
 </style>
 </head>
 <body>
@@ -824,6 +996,27 @@ function renderChat() {
   scrollToBottom();
 }
 
+/* ====================================================
+   HAKASE LEVEL
+==================================================== */
+
+let level =
+  Number(
+    localStorage.getItem(
+      "hakase_level"
+    ) || 1
+  );
+
+function gainExp(){
+
+  level++;
+
+  localStorage.setItem(
+    "hakase_level",
+    level
+  );
+}
+
 function makeWelcomeCard() {
   const div = document.createElement('div');
   div.className = 'welcome-card';
@@ -1061,6 +1254,39 @@ function init() {
 }
 
 init();
+
+/* ====================================================
+   MEMORY VIEWER PATCH
+==================================================== */
+
+window.addEventListener("load",()=>{
+
+  const btn =
+    document.createElement("button");
+
+  btn.textContent="🧠記憶";
+
+  btn.onclick=()=>{
+
+    const mem =
+      JSON.parse(
+        localStorage.getItem(
+          "hakase_memory_v3"
+        ) || "{}"
+      );
+
+    alert(
+      JSON.stringify(
+        mem,
+        null,
+        2
+      )
+    );
+  };
+
+  document.body.appendChild(btn);
+});
+
 </script>
 </body>
 </html>
